@@ -5,7 +5,7 @@
 - [x] Tip support in `PaymentSession` (`setTipMinor`, `setTipPercent`)
 - [x] Buy-X-get-Y calculation helper (`calculateBuyXGetYDiscount`)
 - [ ] Wire Buy-X-get-Y into `Cart` as a discount type
-- [ ] Per-item price override with reason code
+- [x] Per-item price override with reason code (`overridePrice`, `clearPriceOverride`)
 
 ## Test Coverage
 - [x] Cart discount cleanup, tax rates, payment session and quantity validation

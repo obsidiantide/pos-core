@@ -9,6 +9,12 @@ export interface CartItem {
   priceMinor: number; // Price in minor units (e.g., cents, qəpik)
   quantity: number;
   taxRateId?: string; // Optional tax rate ID specific to this item
+  priceOverride?: PriceOverride; // Set when the price was changed manually
+}
+
+export interface PriceOverride {
+  originalPriceMinor: number;
+  reasonCode: string;
 }
 
 export interface CartSnapshot {
@@ -51,6 +57,38 @@ export class Cart {
   }
 
   /**
+   * Overrides the unit price of an item and records why.
+   * The original catalog price is kept so the override can be reverted
+   * or audited. Overriding an item again keeps the first original price.
+   * @throws if the item is missing, the price is not a non-negative integer
+   * in minor units, or the reason code is blank.
+   */
+  overridePrice(id: string, priceMinor: number, reasonCode: string): void {
+    const item = this.items.get(id);
+    if (!item) {
+      throw new Error(`Item not found: ${id}`);
+    }
+    assertNonNegativeInteger(priceMinor, 'Item price must be a non-negative integer in minor units');
+    const reason = reasonCode.trim();
+    if (reason === '') {
+      throw new Error('Price override requires a reason code');
+    }
+    const originalPriceMinor = item.priceOverride?.originalPriceMinor ?? item.priceMinor;
+    item.priceMinor = priceMinor;
+    item.priceOverride = { originalPriceMinor, reasonCode: reason };
+  }
+
+  /**
+   * Restores the original price of an overridden item. No-op if not overridden.
+   */
+  clearPriceOverride(id: string): void {
+    const item = this.items.get(id);
+    if (!item?.priceOverride) return;
+    item.priceMinor = item.priceOverride.originalPriceMinor;
+    delete item.priceOverride;
+  }
+
+  /**
    * Removes a specific quantity of an item from the cart.
    * If quantity is not provided, removes the item completely.
    */
@@ -87,7 +125,10 @@ export class Cart {
    */
   toJSON(): CartSnapshot {
     return {
-      items: this.getItems().map((item) => ({ ...item })),
+      items: this.getItems().map((item) => ({
+        ...item,
+        priceOverride: item.priceOverride ? { ...item.priceOverride } : undefined,
+      })),
       discounts: this.getDiscounts().map((d) => ({ ...d })),
       taxRates: this.getTaxRates().map((r) => ({ ...r })),
       defaultTaxRateId: this.defaultTaxRateId,
@@ -102,7 +143,13 @@ export class Cart {
     const cart = new Cart();
     snapshot.taxRates.forEach((rate) => cart.addTaxRate({ ...rate }));
     cart.setDefaultTaxRateId(snapshot.defaultTaxRateId);
-    snapshot.items.forEach((item) => cart.addItem({ ...item }));
+    snapshot.items.forEach((item) => {
+      const { priceOverride, ...rest } = item;
+      cart.addItem({ ...rest, priceMinor: priceOverride?.originalPriceMinor ?? rest.priceMinor });
+      if (priceOverride) {
+        cart.overridePrice(item.id, item.priceMinor, priceOverride.reasonCode);
+      }
+    });
     snapshot.discounts.forEach((d) => cart.applyDiscount({ ...d }));
     return cart;
   }
