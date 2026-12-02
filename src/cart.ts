@@ -1,4 +1,4 @@
-import { Discount, calculateDiscountAmount } from './discount.js';
+import { Discount, calculateBuyXGetYDiscount, calculateDiscountAmount } from './discount.js';
 import { TaxRate, TaxSummary, TaxLineBreakdown, apportionTaxableBase, calculateTaxAmount, summarizeTaxBreakdown } from './tax.js';
 import { assertNonNegativeInteger, assertPositiveInteger } from './validation.js';
 import { PaymentSession, PaymentSessionOptions } from './payment.js';
@@ -167,6 +167,15 @@ export class Cart {
    * or `maxDiscountMinor` is not a non-negative integer.
    */
   applyDiscount(discount: Discount): void {
+    if (discount.type === 'buyXGetY') {
+      if (!discount.targetItemId) {
+        throw new Error('Buy-X-get-Y discount requires a target item');
+      }
+      assertPositiveInteger(discount.buyQty as number, 'Buy quantity must be a positive integer');
+      assertPositiveInteger(discount.getQty as number, 'Get quantity must be a positive integer');
+      this.discounts.set(discount.id, discount);
+      return;
+    }
     if (!Number.isFinite(discount.value) || discount.value < 0) {
       throw new Error('Discount value must be a non-negative number');
     }
@@ -242,6 +251,15 @@ export class Cart {
     return subtotal;
   }
 
+  private getItemDiscountAmount(item: CartItem, discount: Discount): number {
+    const itemTotal = item.priceMinor * item.quantity;
+    if (discount.type === 'buyXGetY') {
+      const free = calculateBuyXGetYDiscount(item.priceMinor, item.quantity, discount.buyQty as number, discount.getQty as number);
+      return Math.min(itemTotal, free);
+    }
+    return calculateDiscountAmount(itemTotal, discount);
+  }
+
   /**
    * Calculates the total discount amount applied across items and cart.
    */
@@ -259,7 +277,7 @@ export class Cart {
         const item = this.items.get(discount.targetItemId);
         if (item) {
           const itemTotal = item.priceMinor * item.quantity;
-          totalDiscount += calculateDiscountAmount(itemTotal, discount);
+          totalDiscount += this.getItemDiscountAmount(item, discount);
         }
       }
     }
@@ -310,7 +328,7 @@ export class Cart {
 
       for (const discount of this.discounts.values()) {
         if (discount.targetItemId === item.id) {
-          itemDiscount += calculateDiscountAmount(itemTotalMinor, discount);
+          itemDiscount += this.getItemDiscountAmount(item, discount);
         }
       }
 

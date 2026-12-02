@@ -1,13 +1,17 @@
 import { assertNonNegativeInteger, assertPositiveInteger } from './validation.js';
 
-export type DiscountType = 'percentage' | 'fixed';
+export type DiscountType = 'percentage' | 'fixed' | 'buyXGetY';
 
 export interface Discount {
   id: string;
   name: string;
   type: DiscountType;
-  /** Percentage (0-100) or fixed amount in minor units */
+  /** Percentage (0-100) or fixed amount in minor units. Ignored for `buyXGetY`. */
   value: number;
+  /** `buyXGetY` only: units that must be paid for in each bundle */
+  buyQty?: number;
+  /** `buyXGetY` only: units that are free in each bundle */
+  getQty?: number;
   /** Optional item id if this discount applies only to a specific item */
   targetItemId?: string;
   /** Optional cap on the total discount in minor units */
