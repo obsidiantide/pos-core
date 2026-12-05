@@ -54,3 +54,13 @@ import { calculateBuyXGetYDiscount } from '@mister-robot-cat/pos-core';
 calculateBuyXGetYDiscount(500, 3, 2, 1); // 500 - buy 2, the third is free
 calculateBuyXGetYDiscount(500, 5, 2, 1); // 500 - one complete bundle, the partial one pays in full
 ```
+
+### Refunds
+`planRefund(tenders, refundMinor, { alreadyRefundedMinor })` splits a refund across the tenders of the original sale, most recent first. Each tender returns at most what it contributed to the bill (change handed back is never refunded) minus earlier partial refunds; anything that cannot be placed is reported as `unallocatedMinor`:
+
+```ts
+import { planRefund } from '@mister-robot-cat/pos-core';
+
+const { allocations, unallocatedMinor } = planRefund(summary.tenders, 4000);
+// [{ tenderId: 't2', method: 'card', amountMinor: 2000 }, { tenderId: 't1', method: 'cash', amountMinor: 2000 }]
+```
