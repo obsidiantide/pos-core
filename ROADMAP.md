@@ -1,7 +1,8 @@
 # Roadmap
 
 ## Core Features
-- [ ] Refund / return engine (negative tenders and restocking)
+- [x] Refund allocation across original tenders (`planRefund`)
+- [ ] Refund / return engine: restocking and cart-level return lines
 - [x] Tip support in `PaymentSession` (`setTipMinor`, `setTipPercent`)
 - [x] Buy-X-get-Y calculation helper (`calculateBuyXGetYDiscount`)
 - [x] Wire Buy-X-get-Y into `Cart` as a discount type (`buyXGetY`)
