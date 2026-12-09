@@ -64,3 +64,18 @@ import { planRefund } from '@mister-robot-cat/pos-core';
 const { allocations, unallocatedMinor } = planRefund(summary.tenders, 4000);
 // [{ tenderId: 't2', method: 'card', amountMinor: 2000 }, { tenderId: 't1', method: 'cash', amountMinor: 2000 }]
 ```
+
+### Returns
+`planReturn(soldItems, requests, { alreadyReturned })` validates return lines against what was sold (minus earlier returns), computes the refund per line and the quantities to put back in stock. Pass `restock: false` for damaged goods: they are refunded but not restocked.
+
+```ts
+import { planReturn } from '@mister-robot-cat/pos-core';
+
+const plan = planReturn(cart.getItems(), [
+  { itemId: 'coffee', quantity: 2 },
+  { itemId: 'cake', quantity: 1, restock: false },
+]);
+// plan.totalRefundMinor, plan.restockQuantities -> { coffee: 2 }
+```
+
+The refund total can then be passed to `planRefund` to split it across tenders.
