@@ -2,18 +2,36 @@
   "name": "@mister-robot-cat/pos-core",
   "version": "0.1.0",
   "description": "A dependency-free, headless core engine for Point-of-Sale (POS) systems, decoupled from UI.",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "main": "dist/cjs/index.js",
+  "types": "dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
   "type": "module",
   "scripts": {
-    "build": "tsc",
+    "build": "npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/mark-cjs.mjs",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "author": "Mister-Robot-Cat",
   "license": "MIT",
   "devDependencies": {
     "typescript": "^5.6.2",
     "vitest": "^2.1.1"
-  }
+  },
+  "module": "dist/esm/index.js"
 }

@@ -19,5 +19,6 @@
 - [x] Export a serializable cart snapshot (`toJSON` / `fromJSON`)
 
 ## Performance & Polish
-- [ ] Ship ESM and CJS builds with type declarations
+- [x] Ship ESM and CJS builds with type declarations (`dist/esm`, `dist/cjs`)
 - [x] Document the public API with examples in the README (quick start and payment sessions)
+- [ ] Smoke test that loads both the ESM and CJS builds after `npm run build`

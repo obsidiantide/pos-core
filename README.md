@@ -16,6 +16,8 @@ A dependency-free, headless core engine for Point-of-Sale (POS) systems, decoupl
 npm install @mister-robot-cat/pos-core
 ```
 
+The package ships both ESM (`import`) and CommonJS (`require`) builds with type declarations.
+
 ## Quick start
 All amounts are integers in minor units (1520 = 15.20).
 
