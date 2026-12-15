@@ -21,4 +21,4 @@
 ## Performance & Polish
 - [x] Ship ESM and CJS builds with type declarations (`dist/esm`, `dist/cjs`)
 - [x] Document the public API with examples in the README (quick start and payment sessions)
-- [ ] Smoke test that loads both the ESM and CJS builds after `npm run build`
+- [x] Smoke test that loads both the ESM and CJS builds after `npm run build` (`npm run smoke`)
