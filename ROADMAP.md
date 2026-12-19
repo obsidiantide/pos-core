@@ -7,6 +7,8 @@
 - [x] Buy-X-get-Y calculation helper (`calculateBuyXGetYDiscount`)
 - [x] Wire Buy-X-get-Y into `Cart` as a discount type (`buyXGetY`)
 - [x] Per-item price override with reason code (`overridePrice`, `clearPriceOverride`)
+- [x] Bill splitting helpers (`splitEvenly`, `splitByWeights`)
+- [ ] Loyalty points earn/redeem calculator
 
 ## Test Coverage
 - [x] Cart discount cleanup, tax rates, payment session and quantity validation

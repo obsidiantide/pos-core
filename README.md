@@ -81,3 +81,13 @@ const plan = planReturn(cart.getItems(), [
 ```
 
 The refund total can then be passed to `planRefund` to split it across tenders.
+
+### Splitting a bill
+`splitEvenly(totalMinor, parts)` and `splitByWeights(totalMinor, weights)` divide an amount into shares that always sum exactly to the total (largest-remainder method, no lost cents):
+
+```ts
+import { splitEvenly, splitByWeights } from '@mister-robot-cat/pos-core';
+
+splitEvenly(1000, 3);          // [334, 333, 333]
+splitByWeights(1000, [1, 1, 2]); // [250, 250, 500]
+```
