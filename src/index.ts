@@ -5,3 +5,4 @@ export * from './payment.js';
 export * from './validation.js';
 export * from './refund.js';
 export * from './returns.js';
+export * from './split.js';
