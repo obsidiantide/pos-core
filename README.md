@@ -91,3 +91,15 @@ import { splitEvenly, splitByWeights } from '@mister-robot-cat/pos-core';
 splitEvenly(1000, 3);          // [334, 333, 333]
 splitByWeights(1000, [1, 1, 2]); // [250, 250, 500]
 ```
+
+### Loyalty points
+`calculateLoyaltyPoints(eligibleMinor, { points, perMinor })` awards points per full spend block, and `redeemLoyaltyPoints(balance, billMinor, { pointValueMinor, minPoints }, requestedPoints?)` turns points into a discount that never exceeds the bill or the balance:
+
+```ts
+import { calculateLoyaltyPoints, redeemLoyaltyPoints } from '@mister-robot-cat/pos-core';
+
+calculateLoyaltyPoints(1999, { points: 1, perMinor: 100 }); // 19
+redeemLoyaltyPoints(500, 255, { pointValueMinor: 10 });
+// { pointsUsed: 25, discountMinor: 250, remainingPoints: 475 }
+```
+
