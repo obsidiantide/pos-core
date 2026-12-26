@@ -7,3 +7,4 @@ export * from './refund.js';
 export * from './returns.js';
 export * from './split.js';
 export * from './loyalty.js';
+export * from './change.js';
