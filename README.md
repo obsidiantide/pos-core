@@ -103,3 +103,14 @@ redeemLoyaltyPoints(500, 255, { pointValueMinor: 10 });
 // { pointsUsed: 25, discountMinor: 250, remainingPoints: 475 }
 ```
 
+### Cash change breakdown
+`breakDownChange(changeMinor, denominationsMinor)` splits change into notes and coins, largest first. Anything the denominations cannot cover is returned as `remainderMinor`:
+
+```ts
+import { breakDownChange } from '@mister-robot-cat/pos-core';
+
+breakDownChange(1730, [1000, 500, 100, 50, 10]);
+// { counts: [{ denominationMinor: 1000, count: 1 }, { denominationMinor: 500, count: 1 },
+//            { denominationMinor: 100, count: 2 }, { denominationMinor: 10, count: 3 }],
+//   remainderMinor: 0 }
+```
