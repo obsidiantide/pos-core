@@ -10,7 +10,8 @@
 - [x] Bill splitting helpers (`splitEvenly`, `splitByWeights`)
 - [x] Loyalty points earn/redeem calculator (`calculateLoyaltyPoints`, `redeemLoyaltyPoints`)
 - [x] Cash change breakdown into denominations (`breakDownChange`)
-- [ ] Service charge (percent / fixed) as a cart-level fee with tax treatment
+- [x] Service charge (percent / fixed) as a cart-level fee with tax treatment (`setServiceCharge`)
+- [ ] Rounding-aware tip and service charge allocation across split bills
 
 ## Test Coverage
 - [x] Cart discount cleanup, tax rates, payment session and quantity validation

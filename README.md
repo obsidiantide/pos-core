@@ -114,3 +114,19 @@ breakDownChange(1730, [1000, 500, 100, 50, 10]);
 //            { denominationMinor: 100, count: 2 }, { denominationMinor: 10, count: 3 }],
 //   remainderMinor: 0 }
 ```
+
+### Service charge
+`cart.setServiceCharge({ type, value, taxable })` adds a cart-level fee, either a percentage of the amount after discounts or a fixed amount in minor units. With `taxable: true` the charge is taxed at the cart's default tax rate. Call it without arguments to clear the fee. The charge is included in `getTotalMinor()` and in cart snapshots:
+
+```ts
+import { Cart } from '@mister-robot-cat/pos-core';
+
+const cart = new Cart();
+cart.addTaxRate({ id: 'vat', name: 'VAT', ratePercent: 18 });
+cart.setDefaultTaxRateId('vat');
+cart.addItem({ id: 'pasta', name: 'Pasta', priceMinor: 10000 });
+
+cart.setServiceCharge({ type: 'percentage', value: 10, taxable: true });
+cart.getServiceChargeMinor(); // 1000
+cart.getTotalMinor();         // 10000 + 1000 + 1980 tax = 12980
+```
