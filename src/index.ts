@@ -8,3 +8,4 @@ export * from './returns.js';
 export * from './split.js';
 export * from './loyalty.js';
 export * from './change.js';
+export * from './service-charge.js';
