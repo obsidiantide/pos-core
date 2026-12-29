@@ -1,6 +1,7 @@
 import { Discount, calculateBuyXGetYDiscount, calculateDiscountAmount } from './discount.js';
 import { TaxRate, TaxSummary, TaxLineBreakdown, apportionTaxableBase, calculateTaxAmount, summarizeTaxBreakdown } from './tax.js';
 import { assertNonNegativeInteger, assertPositiveInteger } from './validation.js';
+import { ServiceCharge, assertValidServiceCharge, calculateServiceCharge } from './service-charge.js';
 import { PaymentSession, PaymentSessionOptions } from './payment.js';
 
 export interface CartItem {
@@ -22,6 +23,7 @@ export interface CartSnapshot {
   discounts: Discount[];
   taxRates: TaxRate[];
   defaultTaxRateId?: string;
+  serviceCharge?: ServiceCharge;
 }
 
 export class Cart {
@@ -29,6 +31,7 @@ export class Cart {
   private discounts: Map<string, Discount> = new Map();
   private taxRates: Map<string, TaxRate> = new Map();
   private defaultTaxRateId?: string;
+  private serviceCharge?: ServiceCharge;
 
   /**
    * Adds an item to the cart or increments its quantity if it already exists.
@@ -132,6 +135,7 @@ export class Cart {
       discounts: this.getDiscounts().map((d) => ({ ...d })),
       taxRates: this.getTaxRates().map((r) => ({ ...r })),
       defaultTaxRateId: this.defaultTaxRateId,
+      serviceCharge: this.serviceCharge ? { ...this.serviceCharge } : undefined,
     };
   }
 
@@ -151,6 +155,7 @@ export class Cart {
       }
     });
     snapshot.discounts.forEach((d) => cart.applyDiscount({ ...d }));
+    cart.setServiceCharge(snapshot.serviceCharge ? { ...snapshot.serviceCharge } : undefined);
     return cart;
   }
 
@@ -296,6 +301,37 @@ export class Cart {
   }
 
   /**
+   * Sets (or clears, when called without arguments) a cart-level service charge.
+   * Throws if the charge definition is invalid.
+   */
+  setServiceCharge(charge?: ServiceCharge): void {
+    if (charge) {
+      assertValidServiceCharge(charge);
+      this.serviceCharge = { ...charge };
+    } else {
+      this.serviceCharge = undefined;
+    }
+  }
+
+  /**
+   * Returns the configured service charge, if any.
+   */
+  getServiceCharge(): ServiceCharge | undefined {
+    return this.serviceCharge ? { ...this.serviceCharge } : undefined;
+  }
+
+  /**
+   * Calculates the service charge in minor units, based on the subtotal after discounts.
+   */
+  getServiceChargeMinor(): number {
+    if (!this.serviceCharge) {
+      return 0;
+    }
+    const base = Math.max(0, this.getSubtotalMinor() - this.getDiscountTotalMinor());
+    return calculateServiceCharge(base, this.serviceCharge);
+  }
+
+  /**
    * Calculates a full tax breakdown across all cart items,
    * taking into account item-level and order-level discounts.
    */
@@ -357,6 +393,24 @@ export class Cart {
 
     // 3. Apportion cart discounts to items and calculate taxes per rate
     const breakdownMap = new Map<string, TaxLineBreakdown>();
+    const addToBreakdown = (taxRate: TaxRate, taxableBaseMinor: number): void => {
+      const isInclusive = Boolean(taxRate.isInclusive);
+      const taxAmountMinor = calculateTaxAmount(taxableBaseMinor, taxRate.ratePercent, isInclusive);
+      const existing = breakdownMap.get(taxRate.id);
+      if (existing) {
+        existing.taxableBaseMinor += taxableBaseMinor;
+        existing.taxAmountMinor += taxAmountMinor;
+      } else {
+        breakdownMap.set(taxRate.id, {
+          taxRateId: taxRate.id,
+          name: taxRate.name,
+          ratePercent: taxRate.ratePercent,
+          isInclusive,
+          taxableBaseMinor,
+          taxAmountMinor,
+        });
+      }
+    };
 
     for (const ctx of contexts) {
       if (!ctx.taxRate || ctx.taxRate.ratePercent <= 0) {
@@ -373,26 +427,15 @@ export class Cart {
         continue;
       }
 
-      const isInclusive = Boolean(ctx.taxRate.isInclusive);
-      const taxAmountMinor = calculateTaxAmount(
-        taxableBaseMinor,
-        ctx.taxRate.ratePercent,
-        isInclusive
-      );
+      addToBreakdown(ctx.taxRate, taxableBaseMinor);
+    }
 
-      const existing = breakdownMap.get(ctx.taxRate.id);
-      if (existing) {
-        existing.taxableBaseMinor += taxableBaseMinor;
-        existing.taxAmountMinor += taxAmountMinor;
-      } else {
-        breakdownMap.set(ctx.taxRate.id, {
-          taxRateId: ctx.taxRate.id,
-          name: ctx.taxRate.name,
-          ratePercent: ctx.taxRate.ratePercent,
-          isInclusive,
-          taxableBaseMinor,
-          taxAmountMinor,
-        });
+    // Taxable service charge is taxed at the cart's default rate
+    const serviceChargeMinor = this.getServiceChargeMinor();
+    if (this.serviceCharge?.taxable && serviceChargeMinor > 0 && this.defaultTaxRateId) {
+      const defaultRate = this.taxRates.get(this.defaultTaxRateId);
+      if (defaultRate && defaultRate.ratePercent > 0) {
+        addToBreakdown(defaultRate, serviceChargeMinor);
       }
     }
 
@@ -400,14 +443,14 @@ export class Cart {
   }
 
   /**
-   * Calculates the final total price after discounts and exclusive taxes in minor units.
+   * Calculates the final total price after discounts, service charge and exclusive taxes in minor units.
    */
   getTotalMinor(): number {
     const subtotal = this.getSubtotalMinor();
     const discount = this.getDiscountTotalMinor();
     const discounted = Math.max(0, subtotal - discount);
     const { exclusiveTaxMinor } = this.getTaxSummary();
-    return discounted + exclusiveTaxMinor;
+    return discounted + this.getServiceChargeMinor() + exclusiveTaxMinor;
   }
 
   /**
