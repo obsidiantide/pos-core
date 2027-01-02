@@ -49,3 +49,57 @@ export function splitByWeights(totalMinor: number, weights: readonly number[]): 
   }
   return shares;
 }
+
+export interface SplitCharges {
+  /** Tip in minor units to distribute across the shares */
+  tipMinor?: number;
+  /** Service charge in minor units to distribute across the shares */
+  serviceChargeMinor?: number;
+}
+
+export interface SplitShareTotal {
+  /** The original share of the bill */
+  shareMinor: number;
+  /** This share's portion of the tip */
+  tipMinor: number;
+  /** This share's portion of the service charge */
+  serviceChargeMinor: number;
+  /** shareMinor + tipMinor + serviceChargeMinor */
+  totalMinor: number;
+}
+
+/**
+ * Distributes a tip and a service charge across already-split bill shares,
+ * proportionally to each share. Rounding uses the largest-remainder method,
+ * so the allocated tips and service charges sum exactly to the given amounts.
+ * If every share is zero, the charges are split evenly instead.
+ *
+ * @param sharesMinor Bill shares in minor units (non-negative integers, not empty)
+ * @param charges Tip and service charge to distribute (default 0)
+ */
+export function allocateSplitCharges(
+  sharesMinor: readonly number[],
+  charges: SplitCharges = {},
+): SplitShareTotal[] {
+  if (sharesMinor.length === 0) {
+    throw new Error('Shares must not be empty');
+  }
+  sharesMinor.forEach((s) => assertNonNegativeInteger(s, 'Shares must be non-negative integers'));
+  const tip = charges.tipMinor ?? 0;
+  const service = charges.serviceChargeMinor ?? 0;
+  assertNonNegativeInteger(tip, 'Tip must be a non-negative integer in minor units');
+  assertNonNegativeInteger(service, 'Service charge must be a non-negative integer in minor units');
+
+  const hasWeight = sharesMinor.some((s) => s > 0);
+  const distribute = (amount: number): number[] =>
+    hasWeight ? splitByWeights(amount, sharesMinor) : splitEvenly(amount, sharesMinor.length);
+
+  const tips = distribute(tip);
+  const services = distribute(service);
+  return sharesMinor.map((shareMinor, i) => ({
+    shareMinor,
+    tipMinor: tips[i],
+    serviceChargeMinor: services[i],
+    totalMinor: shareMinor + tips[i] + services[i],
+  }));
+}
