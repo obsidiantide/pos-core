@@ -92,6 +92,16 @@ splitEvenly(1000, 3);          // [334, 333, 333]
 splitByWeights(1000, [1, 1, 2]); // [250, 250, 500]
 ```
 
+`allocateSplitCharges(shares, { tipMinor, serviceChargeMinor })` then spreads a tip and a service charge over the shares proportionally; the allocated amounts always add up exactly:
+
+```ts
+import { allocateSplitCharges } from '@mister-robot-cat/pos-core';
+
+allocateSplitCharges([1000, 3000], { tipMinor: 400 });
+// [{ shareMinor: 1000, tipMinor: 100, serviceChargeMinor: 0, totalMinor: 1100 },
+//  { shareMinor: 3000, tipMinor: 300, serviceChargeMinor: 0, totalMinor: 3300 }]
+```
+
 ### Loyalty points
 `calculateLoyaltyPoints(eligibleMinor, { points, perMinor })` awards points per full spend block, and `redeemLoyaltyPoints(balance, billMinor, { pointValueMinor, minPoints }, requestedPoints?)` turns points into a discount that never exceeds the bill or the balance:
 
